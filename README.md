@@ -100,7 +100,7 @@ chromedynogame/
    - `SESSION_COOKIE_SECURE=true`
 4. **Deploy**:
    - Push this repo to GitHub/GitLab/Bitbucket and import it in [Vercel](https://vercel.com/new) (or run `vercel --prod` with Vercel CLI).
-   - [vercel.json](vercel.json) and [api/index.py](api/index.py) route `/static/*` directly via Vercel CDN and all pages/APIs to the Flask WSGI app, using `NullPool` automatically for serverless PostgreSQL safety.
+   - Vercel automatically detects Flask via [app.py](app.py) and [requirements.txt](requirements.txt), using `NullPool` automatically for serverless PostgreSQL safety.
 
 ### Option B: Deploy on Render / Railway
 
