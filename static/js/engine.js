@@ -60,6 +60,7 @@ export class ChronoEngine {
       sliding: false,
       slideTimerMs: 0,
       fastFalling: false,
+      jumpBufferMs: 0,
       invulnMs: 0,
       squashX: 1,
       squashY: 1,
@@ -119,7 +120,11 @@ export class ChronoEngine {
   jump() {
     if (this.state !== "running") return false;
     const p = this.player;
-    if (!p.grounded) return false;
+    if (!p.grounded) {
+      // Buffer jump input just before landing so consecutive jumps feel effortless
+      p.jumpBufferMs = GAME_CONFIG.JUMP_BUFFER_MS;
+      return false;
+    }
 
     if (p.sliding) {
       this._endSlide();
@@ -127,6 +132,7 @@ export class ChronoEngine {
     p.vy = GAME_CONFIG.JUMP_VELOCITY;
     p.grounded = false;
     p.fastFalling = false;
+    p.jumpBufferMs = 0;
     p.squashX = 0.84;
     p.squashY = 1.18;
     this._emitDust(p.x + p.width * 0.4, this.groundY, 8);
@@ -242,6 +248,10 @@ export class ChronoEngine {
       p.invulnMs = Math.max(0, p.invulnMs - dtMs);
     }
 
+    if (p.jumpBufferMs > 0) {
+      p.jumpBufferMs = Math.max(0, p.jumpBufferMs - dtMs);
+    }
+
     if (p.sliding) {
       p.slideTimerMs -= dtMs;
       if (p.slideTimerMs <= 0) {
@@ -250,7 +260,9 @@ export class ChronoEngine {
     }
 
     if (!p.grounded) {
-      const grav = p.fastFalling ? GAME_CONFIG.FAST_FALL_GRAVITY : GAME_CONFIG.GRAVITY;
+      const grav = p.fastFalling
+        ? GAME_CONFIG.FAST_FALL_GRAVITY
+        : GAME_CONFIG.GRAVITY * (p.vy > 0 ? GAME_CONFIG.FALL_GRAVITY_MULT : 1.0);
       p.vy += grav * dt;
       p.y += p.vy * dt;
 
@@ -265,6 +277,8 @@ export class ChronoEngine {
         if (p.fastFalling) {
           p.fastFalling = false;
           this.slide();
+        } else if (p.jumpBufferMs > 0) {
+          this.jump();
         }
       }
     } else {
@@ -303,8 +317,8 @@ export class ChronoEngine {
     this.spawnTimer -= dt;
     if (this.spawnTimer <= 0) {
       this._spawnObstacle();
-      const speedFactor = Math.max(0.56, GAME_CONFIG.BASE_SPEED / this.speed);
-      this.spawnTimer = (0.92 + Math.random() * 0.72) * speedFactor;
+      const speedFactor = Math.max(0.58, GAME_CONFIG.BASE_SPEED / this.speed);
+      this.spawnTimer = (1.04 + Math.random() * 0.72) * speedFactor;
     }
 
     this.coinTimer -= dt;
