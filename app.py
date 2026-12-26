@@ -14,18 +14,26 @@ from routes.leaderboard import leaderboard_bp
 from routes.shop import shop_bp
 
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
 def create_app(config_name: str | None = None) -> Flask:
     default_env = "production" if os.environ.get("VERCEL") else "development"
     env_name = config_name or os.environ.get("FLASK_ENV", default_env)
     cfg_class = CONFIG_MAP.get(env_name, CONFIG_MAP["development"])
 
-    app = Flask(__name__, template_folder="templates", static_folder="static")
+    app = Flask(
+        __name__,
+        template_folder=os.path.join(BASE_DIR, "templates"),
+        static_folder=os.path.join(BASE_DIR, "static"),
+    )
     app.config.from_object(cfg_class)
 
+    missing_env = []
     if env_name == "production" and not os.environ.get("DATABASE_URL"):
-        raise RuntimeError("DATABASE_URL must be set in production.")
+        missing_env.append("DATABASE_URL")
     if env_name == "production" and not os.environ.get("SECRET_KEY"):
-        raise RuntimeError("SECRET_KEY must be set in production.")
+        missing_env.append("SECRET_KEY")
 
     db.init_app(app)
     migrate.init_app(app, db)
@@ -51,6 +59,17 @@ def create_app(config_name: str | None = None) -> Flask:
 
     @app.get("/api/health")
     def health():
+        if missing_env:
+            return (
+                jsonify(
+                    {
+                        "status": "error",
+                        "missing_env": missing_env,
+                        "database": "not_configured",
+                    }
+                ),
+                500,
+            )
         try:
             db.session.execute(text("SELECT 1"))
             return jsonify({"status": "ok", "database": "connected"}), 200
