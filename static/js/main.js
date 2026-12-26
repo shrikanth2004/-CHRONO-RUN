@@ -116,8 +116,10 @@ const ui = new GameUI({
     try {
       const data = await Api.register(username, password, true);
       applyBootstrap(data);
+      ui.resetAuthForms();
       ui.renderAccount(state.user);
-      ui.toast(`Welcome, ${state.user.username}! Progress synced.`);
+      ui.closeModals();
+      ui.toast(`Welcome, ${state.user.username}! Account created.`);
     } catch (err) {
       ui.toast(err.message, true);
     }
@@ -126,7 +128,9 @@ const ui = new GameUI({
     try {
       const data = await Api.login(username, password);
       applyBootstrap(data);
+      ui.resetAuthForms();
       ui.renderAccount(state.user);
+      ui.closeModals();
       ui.toast(`Signed in as ${state.user.username}`);
     } catch (err) {
       ui.toast(err.message, true);
@@ -136,8 +140,9 @@ const ui = new GameUI({
     try {
       const data = await Api.logout();
       applyBootstrap(data);
+      ui.resetAuthForms();
       ui.renderAccount(state.user);
-      ui.toast("Signed out. Playing as guest.");
+      ui.toast("Signed out. Sign in or continue as guest.");
     } catch (err) {
       ui.toast(err.message, true);
     }
@@ -362,6 +367,10 @@ async function init() {
   try {
     const data = await Api.bootstrap();
     applyBootstrap(data);
+    // Show Sign In / Sign Up screen on startup only when user is logged out (guest)
+    if (state.user && state.user.is_guest) {
+      ui.openModal("account");
+    }
   } catch (err) {
     ui.toast("Backend connection failed. Check server status.", true);
   }

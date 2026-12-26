@@ -44,10 +44,12 @@ export class GameUI {
       leaderboardBody: document.getElementById("leaderboardBody"),
       myRankBanner: document.getElementById("myRankBanner"),
       profileSummary: document.getElementById("profileSummary"),
+      accountModalTitle: document.getElementById("accountModalTitle"),
       guestAuthForms: document.getElementById("guestAuthForms"),
       loggedInActions: document.getElementById("loggedInActions"),
       authRegisterForm: document.getElementById("authRegisterForm"),
       authLoginForm: document.getElementById("authLoginForm"),
+      btnContinueAsGuest: document.getElementById("btnContinueAsGuest"),
       toastContainer: document.getElementById("toastContainer"),
 
       btnToggleMusic: document.getElementById("btnToggleMusic"),
@@ -134,6 +136,7 @@ export class GameUI {
     });
 
     document.getElementById("btnLogout").addEventListener("click", () => this.handlers.onLogout());
+    this.el.btnContinueAsGuest.addEventListener("click", () => this.closeModals());
   }
 
   isModalOpen() {
@@ -381,9 +384,12 @@ export class GameUI {
 
   renderAccount(user) {
     if (!user) return;
+    this.el.accountModalTitle.textContent = user.is_guest
+      ? "👤 Sign In or Sign Up"
+      : "👤 Player Profile";
     this.el.profileSummary.innerHTML = `
       <div><strong>${this._escapeHtml(user.username)}</strong> ${
-      user.is_guest ? '<span class="guest-tag">Guest Session</span>' : '<span class="guest-tag" style="color:#34d399">Verified Account</span>'
+      user.is_guest ? '<span class="guest-tag">Logged Out (Guest)</span>' : '<span class="guest-tag" style="color:#34d399">Signed In</span>'
     }</div>
       <div style="margin-top:6px;color:#94a3b8;">
         High Score: <strong class="accent">${user.high_score.toLocaleString()}</strong> •
@@ -394,6 +400,11 @@ export class GameUI {
     `;
     this.el.guestAuthForms.classList.toggle("hidden", !user.is_guest);
     this.el.loggedInActions.classList.toggle("hidden", user.is_guest);
+  }
+
+  resetAuthForms() {
+    this.el.authLoginForm.reset();
+    this.el.authRegisterForm.reset();
   }
 
   updateAudioButtons(sound) {

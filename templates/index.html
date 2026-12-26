@@ -264,7 +264,7 @@
       <!-- Account / Profile Modal -->
       <section class="modal-panel hidden" id="modalAccount" role="dialog" aria-modal="true" aria-label="Player Account">
         <div class="modal-header">
-          <h3>👤 Player Profile</h3>
+          <h3 id="accountModalTitle">👤 Sign In or Sign Up</h3>
           <button class="close-btn" data-close-modal type="button" aria-label="Close">✕</button>
         </div>
         <div class="modal-body">
@@ -272,24 +272,12 @@
 
           <div id="guestAuthForms">
             <div class="tab-bar">
-              <button class="tab-btn active" data-auth-tab="register" type="button">Create Account (Save Progress)</button>
-              <button class="tab-btn" data-auth-tab="login" type="button">Sign In</button>
+              <button class="tab-btn active" data-auth-tab="login" type="button">Sign In</button>
+              <button class="tab-btn" data-auth-tab="register" type="button">Sign Up (Create Account)</button>
             </div>
 
-            <form id="authRegisterForm" class="auth-form">
-              <p class="form-note">Register to save your current coins, unlocked runners, and scores across devices.</p>
-              <label>
-                Username
-                <input type="text" name="username" minlength="3" maxlength="24" required placeholder="e.g. NeonSprinter" autocomplete="username" />
-              </label>
-              <label>
-                Password
-                <input type="password" name="password" minlength="6" required placeholder="At least 6 characters" autocomplete="new-password" />
-              </label>
-              <button class="primary-btn" type="submit">Create Account &amp; Sync</button>
-            </form>
-
-            <form id="authLoginForm" class="auth-form hidden">
+            <form id="authLoginForm" class="auth-form">
+              <p class="form-note">Sign in to load your saved coins, unlocked runners, and high scores.</p>
               <label>
                 Username
                 <input type="text" name="username" required placeholder="Your username" autocomplete="username" />
@@ -300,11 +288,29 @@
               </label>
               <button class="primary-btn" type="submit">Sign In</button>
             </form>
+
+            <form id="authRegisterForm" class="auth-form hidden">
+              <p class="form-note">Create a free account to save your coins, unlocked runners, and scores across devices.</p>
+              <label>
+                Username
+                <input type="text" name="username" minlength="3" maxlength="24" required placeholder="e.g. NeonSprinter" autocomplete="username" />
+              </label>
+              <label>
+                Password
+                <input type="password" name="password" minlength="6" required placeholder="At least 6 characters" autocomplete="new-password" />
+              </label>
+              <button class="primary-btn" type="submit">Create Account &amp; Play</button>
+            </form>
+
+            <div class="auth-divider"><span>or</span></div>
+            <button class="secondary-btn guest-continue-btn" id="btnContinueAsGuest" type="button">
+              ▶ Continue as Guest
+            </button>
           </div>
 
           <div id="loggedInActions" class="hidden">
             <p class="form-note">Your progress is securely synced to your account in PostgreSQL.</p>
-            <button class="secondary-btn" id="btnLogout" type="button">Sign Out (Switch to Guest)</button>
+            <button class="secondary-btn" id="btnLogout" type="button">Sign Out</button>
           </div>
         </div>
       </section>
