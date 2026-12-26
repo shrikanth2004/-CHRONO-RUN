@@ -1,7 +1,10 @@
 import os
 import secrets
 from datetime import timedelta
+from dotenv import load_dotenv
 from sqlalchemy.pool import NullPool
+
+load_dotenv()
 
 
 def _normalize_database_url(raw_url: str | None) -> str:

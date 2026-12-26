@@ -1,5 +1,8 @@
 import os
 from dotenv import load_dotenv
+
+load_dotenv()
+
 from flask import Flask, jsonify, render_template
 from sqlalchemy import text
 
@@ -9,8 +12,6 @@ from routes.auth import auth_bp
 from routes.game import game_bp
 from routes.leaderboard import leaderboard_bp
 from routes.shop import shop_bp
-
-load_dotenv()
 
 
 def create_app(config_name: str | None = None) -> Flask:
