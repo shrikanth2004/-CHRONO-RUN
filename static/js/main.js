@@ -247,65 +247,99 @@ window.addEventListener("keydown", (e) => {
       e.preventDefault();
       startNewRun();
     }
+  } else if (e.key === "Escape" || e.key === "Backspace") {
+    if (engine.state === "gameover") {
+      e.preventDefault();
+      engine.reset(state.user ? state.user.selected_environment : "forest");
+      ui.setScreenState("idle");
+    } else if (engine.state === "paused") {
+      e.preventDefault();
+      togglePause();
+    }
   }
 });
 
-// Mobile Touch Controls (Tap = Jump, Swipe Down = Slide) + Scroll Prevention
-let touchStartY = null;
-let touchHandledSwipe = false;
+// Tap / Click Anywhere to Jump + Swipe Down Anywhere to Slide
+function isInteractiveTarget(target) {
+  return Boolean(
+    target &&
+      target.closest(
+        "button, a, input, select, textarea, label, .modal-panel, .overlay-card, .top-bar"
+      )
+  );
+}
 
-canvas.addEventListener(
+let touchStartY = null;
+let touchStartX = null;
+let touchHandledSwipe = false;
+let touchIgnored = false;
+let lastTouchTime = 0;
+
+document.addEventListener(
   "touchstart",
   (e) => {
+    if (ui.isModalOpen() || engine.state !== "running" || isInteractiveTarget(e.target)) {
+      touchIgnored = true;
+      return;
+    }
     e.preventDefault();
+    touchIgnored = false;
+    lastTouchTime = performance.now();
     if (e.touches.length === 0) return;
     touchStartY = e.touches[0].clientY;
+    touchStartX = e.touches[0].clientX;
     touchHandledSwipe = false;
   },
   { passive: false }
 );
 
-canvas.addEventListener(
+document.addEventListener(
   "touchmove",
   (e) => {
+    if (touchIgnored || ui.isModalOpen() || engine.state !== "running") return;
     e.preventDefault();
     if (touchStartY === null || touchHandledSwipe || e.touches.length === 0) return;
     const deltaY = e.touches[0].clientY - touchStartY;
-    if (deltaY > 26) {
+    if (deltaY > 24) {
       touchHandledSwipe = true;
-      if (engine.state === "running") {
-        engine.slide();
-      }
+      engine.slide();
     }
   },
   { passive: false }
 );
 
-canvas.addEventListener(
+document.addEventListener(
   "touchend",
   (e) => {
+    if (touchIgnored || ui.isModalOpen() || engine.state !== "running") {
+      touchStartY = null;
+      touchStartX = null;
+      touchHandledSwipe = false;
+      touchIgnored = false;
+      return;
+    }
     e.preventDefault();
+    lastTouchTime = performance.now();
     if (!touchHandledSwipe) {
-      if (engine.state === "idle") {
-        startNewRun();
-      } else if (engine.state === "running") {
-        engine.jump();
-      }
+      engine.jump();
     }
     touchStartY = null;
+    touchStartX = null;
     touchHandledSwipe = false;
+    touchIgnored = false;
   },
   { passive: false }
 );
 
-// Also support mouse click on canvas to jump while running
-canvas.addEventListener("mousedown", () => {
-  if (engine.state === "running") {
-    engine.jump();
-  }
+// Click anywhere on desktop (outside buttons/header/modals) to jump while running
+document.addEventListener("mousedown", (e) => {
+  if (e.button !== 0) return;
+  if (performance.now() - lastTouchTime < 450) return;
+  if (ui.isModalOpen() || engine.state !== "running" || isInteractiveTarget(e.target)) return;
+  engine.jump();
 });
 
-window.addEventListener("resize", () => renderer.resize());
+window.addEventListener("resize", () => renderer.resize(engine));
 
 // Main 60fps loop
 let lastFrameTime = performance.now();
@@ -322,6 +356,8 @@ function gameLoop(now) {
 }
 
 async function init() {
+  renderer.resize(engine);
+  ui.setScreenState("idle");
   ui.updateAudioButtons(sound);
   try {
     const data = await Api.bootstrap();

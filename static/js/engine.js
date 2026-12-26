@@ -4,7 +4,36 @@ export class ChronoEngine {
   constructor(soundManager, callbacks = {}) {
     this.sound = soundManager;
     this.callbacks = callbacks;
+    this.viewWidth = GAME_CONFIG.WIDTH;
+    this.viewHeight = GAME_CONFIG.HEIGHT;
+    this.groundY = GAME_CONFIG.GROUND_Y;
     this.reset("forest");
+  }
+
+  setViewport(viewWidth, viewHeight) {
+    const newW = Math.max(480, Math.round(viewWidth));
+    const newH = Math.max(420, Math.round(viewHeight));
+    const newGroundY = Math.round(newH - 78);
+    const dy = newGroundY - this.groundY;
+
+    this.viewWidth = newW;
+    this.viewHeight = newH;
+    this.groundY = newGroundY;
+
+    if (this.player) {
+      this.player.x = newW < 700 ? 78 : GAME_CONFIG.PLAYER_X;
+      if (this.player.grounded) {
+        this.player.y = this.groundY - this.player.height;
+      } else {
+        this.player.y += dy;
+      }
+    }
+    if (dy !== 0) {
+      for (const o of this.obstacles || []) o.y += dy;
+      for (const c of this.coins || []) c.y += dy;
+      for (const p of this.pickups || []) p.y += dy;
+      for (const pt of this.particles || []) pt.y += dy;
+    }
   }
 
   reset(environment = "forest") {
@@ -22,8 +51,8 @@ export class ChronoEngine {
     this.worldTime = 0;
 
     this.player = {
-      x: GAME_CONFIG.PLAYER_X,
-      y: GAME_CONFIG.GROUND_Y - GAME_CONFIG.PLAYER_STAND_H,
+      x: this.viewWidth < 700 ? 78 : GAME_CONFIG.PLAYER_X,
+      y: this.groundY - GAME_CONFIG.PLAYER_STAND_H,
       vy: 0,
       width: GAME_CONFIG.PLAYER_STAND_W,
       height: GAME_CONFIG.PLAYER_STAND_H,
@@ -100,7 +129,7 @@ export class ChronoEngine {
     p.fastFalling = false;
     p.squashX = 0.84;
     p.squashY = 1.18;
-    this._emitDust(p.x + p.width * 0.4, GAME_CONFIG.GROUND_Y, 8);
+    this._emitDust(p.x + p.width * 0.4, this.groundY, 8);
     this.sound.playJump();
     return true;
   }
@@ -122,10 +151,10 @@ export class ChronoEngine {
     p.slideTimerMs = GAME_CONFIG.SLIDE_DURATION_MS;
     p.width = GAME_CONFIG.PLAYER_SLIDE_W;
     p.height = GAME_CONFIG.PLAYER_SLIDE_H;
-    p.y = GAME_CONFIG.GROUND_Y - p.height;
+    p.y = this.groundY - p.height;
     p.squashX = 1.15;
     p.squashY = 0.82;
-    this._emitDust(p.x + 12, GAME_CONFIG.GROUND_Y, 6);
+    this._emitDust(p.x + 12, this.groundY, 6);
     this.sound.playSlide();
     return true;
   }
@@ -137,7 +166,7 @@ export class ChronoEngine {
     p.slideTimerMs = 0;
     p.width = GAME_CONFIG.PLAYER_STAND_W;
     p.height = GAME_CONFIG.PLAYER_STAND_H;
-    p.y = GAME_CONFIG.GROUND_Y - p.height;
+    p.y = this.groundY - p.height;
   }
 
   update(dtSeconds) {
@@ -225,14 +254,14 @@ export class ChronoEngine {
       p.vy += grav * dt;
       p.y += p.vy * dt;
 
-      const groundTop = GAME_CONFIG.GROUND_Y - p.height;
+      const groundTop = this.groundY - p.height;
       if (p.y >= groundTop) {
         p.y = groundTop;
         p.vy = 0;
         p.grounded = true;
         p.squashX = 1.18;
         p.squashY = 0.84;
-        this._emitDust(p.x + p.width * 0.5, GAME_CONFIG.GROUND_Y, 6);
+        this._emitDust(p.x + p.width * 0.5, this.groundY, 6);
         if (p.fastFalling) {
           p.fastFalling = false;
           this.slide();
@@ -241,7 +270,7 @@ export class ChronoEngine {
     } else {
       p.runCycle += dt * (this.speed / 32);
       if (Math.random() < dt * (this.powerups.boost > 0 ? 28 : 10)) {
-        this._emitDust(p.x + 8, GAME_CONFIG.GROUND_Y - 2, 1);
+        this._emitDust(p.x + 8, this.groundY - 2, 1);
       }
     }
 
@@ -293,7 +322,7 @@ export class ChronoEngine {
 
   _spawnObstacle() {
     const roll = Math.random();
-    const spawnX = GAME_CONFIG.WIDTH + 50;
+    const spawnX = this.viewWidth + 50;
     let obs;
 
     if (roll < 0.28) {
@@ -302,7 +331,7 @@ export class ChronoEngine {
       obs = {
         type: "rock",
         x: spawnX,
-        y: GAME_CONFIG.GROUND_Y - size,
+        y: this.groundY - size,
         width: size + 8,
         height: size,
       };
@@ -314,7 +343,7 @@ export class ChronoEngine {
       obs = {
         type: "box",
         x: spawnX,
-        y: GAME_CONFIG.GROUND_Y - h,
+        y: this.groundY - h,
         width: w,
         height: h,
       };
@@ -326,7 +355,7 @@ export class ChronoEngine {
         type: "spikes",
         count,
         x: spawnX,
-        y: GAME_CONFIG.GROUND_Y - 30,
+        y: this.groundY - 30,
         width: w,
         height: 30,
       };
@@ -334,8 +363,8 @@ export class ChronoEngine {
       // Bird (low or slide-under height)
       const highBird = Math.random() < 0.62;
       const y = highBird
-        ? GAME_CONFIG.GROUND_Y - 76 // forces slide or very crisp jump
-        : GAME_CONFIG.GROUND_Y - 46; // jump over
+        ? this.groundY - 76 // forces slide or very crisp jump
+        : this.groundY - 46; // jump over
       obs = {
         type: "bird",
         x: spawnX,
@@ -351,11 +380,11 @@ export class ChronoEngine {
   }
 
   _spawnCoinPattern() {
-    const startX = GAME_CONFIG.WIDTH + 60;
+    const startX = this.viewWidth + 60;
     const pattern = Math.random();
     if (pattern < 0.45) {
       // Ground or low hover row
-      const y = GAME_CONFIG.GROUND_Y - 28;
+      const y = this.groundY - 28;
       const count = 3 + Math.floor(Math.random() * 3);
       for (let i = 0; i < count; i++) {
         this.coins.push({ x: startX + i * 38, y, radius: 13, spin: i * 0.6, collected: false });
@@ -368,7 +397,7 @@ export class ChronoEngine {
         const arc = Math.sin(t * Math.PI) * 95;
         this.coins.push({
           x: startX + i * 36,
-          y: GAME_CONFIG.GROUND_Y - 34 - arc,
+          y: this.groundY - 34 - arc,
           radius: 13,
           spin: i * 0.5,
           collected: false,
@@ -376,7 +405,7 @@ export class ChronoEngine {
       }
     } else {
       // Elevated bonus line
-      const y = GAME_CONFIG.GROUND_Y - 115;
+      const y = this.groundY - 115;
       for (let i = 0; i < 4; i++) {
         this.coins.push({ x: startX + i * 38, y, radius: 13, spin: i * 0.7, collected: false });
       }
@@ -386,10 +415,10 @@ export class ChronoEngine {
   _spawnPowerup() {
     const types = ["shield", "magnet", "boost"];
     const type = types[Math.floor(Math.random() * types.length)];
-    const y = GAME_CONFIG.GROUND_Y - (Math.random() < 0.5 ? 46 : 112);
+    const y = this.groundY - (Math.random() < 0.5 ? 46 : 112);
     this.pickups.push({
       type,
-      x: GAME_CONFIG.WIDTH + 60,
+      x: this.viewWidth + 60,
       y,
       radius: 17,
       bobPhase: Math.random() * Math.PI * 2,

@@ -41,13 +41,31 @@ export class ChronoRenderer {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.viewWidth = GAME_CONFIG.WIDTH;
+    this.viewHeight = GAME_CONFIG.HEIGHT;
     this.resize();
   }
 
-  resize() {
+  resize(engine = null) {
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.canvas.width = GAME_CONFIG.WIDTH * this.dpr;
-    this.canvas.height = GAME_CONFIG.HEIGHT * this.dpr;
+    const rect = this.canvas.getBoundingClientRect();
+    let vw = GAME_CONFIG.WIDTH;
+    let vh = GAME_CONFIG.HEIGHT;
+
+    if (rect.width > 0 && rect.height > 0 && rect.width / rect.height < 1.35) {
+      // Portrait / tall mobile viewports: zoom in horizontally so runner & obstacles are big and clear
+      vw = 560;
+      vh = Math.max(440, Math.min(720, Math.round(vw * (rect.height / rect.width))));
+    }
+
+    this.viewWidth = vw;
+    this.viewHeight = vh;
+    this.canvas.width = vw * this.dpr;
+    this.canvas.height = vh * this.dpr;
+
+    if (engine) {
+      engine.setViewport(vw, vh);
+    }
   }
 
   render(engine, customization) {
@@ -74,9 +92,10 @@ export class ChronoRenderer {
   }
 
   _drawBackground(ctx, engine, theme) {
-    const W = GAME_CONFIG.WIDTH;
-    const H = GAME_CONFIG.HEIGHT;
-    const grad = ctx.createLinearGradient(0, 0, 0, GAME_CONFIG.GROUND_Y);
+    const W = engine.viewWidth;
+    const H = engine.viewHeight;
+    const GY = engine.groundY;
+    const grad = ctx.createLinearGradient(0, 0, 0, GY);
     grad.addColorStop(0, theme.skyTop);
     grad.addColorStop(0.55, theme.skyMid);
     grad.addColorStop(1, theme.skyBottom);
@@ -85,7 +104,7 @@ export class ChronoRenderer {
 
     // Sun / Moon glow
     const sunX = W * 0.78;
-    const sunY = engine.environment === "night_city" ? 86 : 108;
+    const sunY = Math.max(76, GY * (engine.environment === "night_city" ? 0.22 : 0.28));
     const glow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 96);
     glow.addColorStop(0, theme.sunColor);
     glow.addColorStop(0.4, "rgba(255,255,255,0.22)");
@@ -107,23 +126,23 @@ export class ChronoRenderer {
       ctx.fillStyle = "rgba(226, 232, 240, 0.75)";
       for (let i = 0; i < 32; i++) {
         const sx = ((i * 173 + scroll * 0.03) % W + W) % W;
-        const sy = 22 + ((i * 97) % 160);
+        const sy = 22 + ((i * 97) % Math.max(120, Math.floor(GY * 0.55)));
         const r = i % 4 === 0 ? 1.8 : 1.1;
         ctx.fillRect(W - sx, sy, r, r);
       }
-      this._drawCityParallax(ctx, scroll, theme);
+      this._drawCityParallax(ctx, engine, scroll, theme);
     } else if (engine.environment === "desert") {
-      this._drawClouds(ctx, scroll * 0.08, "rgba(255, 237, 213, 0.25)");
-      this._drawDesertParallax(ctx, scroll, theme);
+      this._drawClouds(ctx, engine, scroll * 0.08, "rgba(255, 237, 213, 0.25)");
+      this._drawDesertParallax(ctx, engine, scroll, theme);
     } else {
-      this._drawClouds(ctx, scroll * 0.09, "rgba(236, 253, 245, 0.22)");
-      this._drawForestParallax(ctx, scroll, theme);
+      this._drawClouds(ctx, engine, scroll * 0.09, "rgba(236, 253, 245, 0.22)");
+      this._drawForestParallax(ctx, engine, scroll, theme);
     }
   }
 
-  _drawClouds(ctx, offset, color) {
+  _drawClouds(ctx, engine, offset, color) {
     ctx.fillStyle = color;
-    const W = GAME_CONFIG.WIDTH;
+    const W = engine.viewWidth;
     for (let i = 0; i < 5; i++) {
       const cx = W - (((offset + i * 240) % (W + 180)) - 90);
       const cy = 54 + (i % 3) * 34;
@@ -135,9 +154,9 @@ export class ChronoRenderer {
     }
   }
 
-  _drawForestParallax(ctx, scroll, theme) {
-    const W = GAME_CONFIG.WIDTH;
-    const GY = GAME_CONFIG.GROUND_Y;
+  _drawForestParallax(ctx, engine, scroll, theme) {
+    const W = engine.viewWidth;
+    const GY = engine.groundY;
 
     // Far mountains
     ctx.fillStyle = theme.farColor;
@@ -169,9 +188,9 @@ export class ChronoRenderer {
     }
   }
 
-  _drawDesertParallax(ctx, scroll, theme) {
-    const W = GAME_CONFIG.WIDTH;
-    const GY = GAME_CONFIG.GROUND_Y;
+  _drawDesertParallax(ctx, engine, scroll, theme) {
+    const W = engine.viewWidth;
+    const GY = engine.groundY;
 
     // Far pyramids / mesas
     ctx.fillStyle = theme.farColor;
@@ -200,14 +219,14 @@ export class ChronoRenderer {
     ctx.fill();
   }
 
-  _drawCityParallax(ctx, scroll, theme) {
-    const W = GAME_CONFIG.WIDTH;
-    const GY = GAME_CONFIG.GROUND_Y;
+  _drawCityParallax(ctx, engine, scroll, theme) {
+    const W = engine.viewWidth;
+    const GY = engine.groundY;
 
     // Far skyscrapers
     ctx.fillStyle = theme.farColor;
     const farShift = (scroll * 0.15) % 180;
-    for (let i = -2; i < 10; i++) {
+    for (let i = -2; i < 14; i++) {
       const bx = i * 90 - farShift;
       const bh = 110 + ((i * 37) % 85);
       ctx.fillRect(bx, GY - bh, 74, bh);
@@ -215,7 +234,7 @@ export class ChronoRenderer {
 
     // Mid-ground neon towers
     const midShift = (scroll * 0.36) % 160;
-    for (let i = -2; i < 10; i++) {
+    for (let i = -2; i < 14; i++) {
       const bx = i * 80 - midShift;
       const bh = 68 + ((i * 53) % 78);
       ctx.fillStyle = theme.midColor;
@@ -231,9 +250,9 @@ export class ChronoRenderer {
   }
 
   _drawGround(ctx, engine, theme) {
-    const W = GAME_CONFIG.WIDTH;
-    const H = GAME_CONFIG.HEIGHT;
-    const GY = GAME_CONFIG.GROUND_Y;
+    const W = engine.viewWidth;
+    const H = engine.viewHeight;
+    const GY = engine.groundY;
 
     ctx.fillStyle = theme.groundBody;
     ctx.fillRect(0, GY, W, H - GY);

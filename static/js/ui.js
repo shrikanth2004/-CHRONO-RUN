@@ -19,6 +19,8 @@ export class GameUI {
       startOverlay: document.getElementById("startOverlay"),
       pauseOverlay: document.getElementById("pauseOverlay"),
       gameOverOverlay: document.getElementById("gameOverOverlay"),
+      hudStatsGroup: document.getElementById("hudStatsGroup"),
+      btnPause: document.getElementById("btnPause"),
       startRunnerLabel: document.getElementById("startRunnerLabel"),
 
       newBestBanner: document.getElementById("newBestBanner"),
@@ -61,6 +63,7 @@ export class GameUI {
     document.getElementById("btnResumeGame").addEventListener("click", () => this.handlers.onResume());
     document.getElementById("btnRestartFromPause").addEventListener("click", () => this.handlers.onStart());
     document.getElementById("btnQuitToTitle").addEventListener("click", () => this.handlers.onQuitToTitle());
+    document.getElementById("btnBackToHome").addEventListener("click", () => this.handlers.onQuitToTitle());
     document.getElementById("btnPause").addEventListener("click", () => this.handlers.onTogglePause());
 
     this.el.btnToggleMusic.addEventListener("click", () => this.handlers.onToggleMusic());
@@ -69,6 +72,7 @@ export class GameUI {
     document.getElementById("btnOpenShop").addEventListener("click", () => this.openModal("shop"));
     document.getElementById("btnGoShop").addEventListener("click", () => this.openModal("shop"));
     document.getElementById("btnOpenChallenges").addEventListener("click", () => this.openModal("challenges"));
+    document.getElementById("btnGoQuests").addEventListener("click", () => this.openModal("challenges"));
     document.getElementById("btnOpenLeaderboard").addEventListener("click", () => this.openModal("leaderboard"));
     document.getElementById("btnGoLeaderboard").addEventListener("click", () => this.openModal("leaderboard"));
     document.getElementById("btnOpenAccount").addEventListener("click", () => this.openModal("account"));
@@ -206,6 +210,10 @@ export class GameUI {
     this.el.startOverlay.classList.toggle("hidden", state !== "idle");
     this.el.pauseOverlay.classList.toggle("hidden", state !== "paused");
     this.el.gameOverOverlay.classList.toggle("hidden", state !== "gameover");
+    // Keep start screen clean by showing run HUD & pause button only during/after a run
+    const showHud = state === "running" || state === "paused";
+    this.el.hudStatsGroup.classList.toggle("hidden", !showHud);
+    this.el.btnPause.classList.toggle("hidden", state !== "running");
   }
 
   showGameOver({ score, distance, coins_collected, high_score, progression }) {
@@ -357,12 +365,14 @@ export class GameUI {
     this.el.leaderboardBody.innerHTML = entries
       .map((row) => {
         const guestBadge = row.is_guest ? `<span class="guest-tag">Guest</span>` : "";
+        const rankLabel =
+          row.rank === 1 ? "🥇" : row.rank === 2 ? "🥈" : row.rank === 3 ? "🥉" : `#${row.rank}`;
         return `
           <tr class="${row.is_self ? "self-row" : ""}">
-            <td>#${row.rank}</td>
+            <td>${rankLabel}</td>
             <td><strong>${this._escapeHtml(row.username)}</strong>${guestBadge}</td>
-            <td>${row.distance}m</td>
-            <td><strong class="accent">${row.score.toLocaleString()}</strong></td>
+            <td class="mono">${row.distance}m</td>
+            <td><strong class="mono accent">${row.score.toLocaleString()}</strong></td>
           </tr>
         `;
       })
