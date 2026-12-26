@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#090d16" />
+  <title>CHRONO RUN — Endless Runner</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation & Player Bar -->
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-badge">⚡</span>
+        <div>
+          <h1 class="brand-title">CHRONO RUN</h1>
+          <span class="brand-sub">Endless Arcade Runner</span>
+        </div>
+      </div>
+
+      <div class="player-pill-group">
+        <div class="stat-pill coin-pill" title="Total Coins">
+          <span>🪙</span>
+          <strong id="hdrCoins">0</strong>
+        </div>
+        <div class="stat-pill streak-pill" title="Daily Login Streak">
+          <span>🔥</span>
+          <strong id="hdrStreak">1d</strong>
+        </div>
+        <button class="nav-btn" id="btnOpenShop" type="button">🎭 Runners</button>
+        <button class="nav-btn" id="btnOpenChallenges" type="button">🎯 Quests</button>
+        <button class="nav-btn" id="btnOpenLeaderboard" type="button">🏆 Ranks</button>
+        <button class="nav-btn account-btn" id="btnOpenAccount" type="button">
+          <span id="hdrUsername">Runner</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Game Stage -->
+    <main class="stage-wrapper">
+      <div class="game-stage" id="gameStage">
+        <canvas id="gameCanvas" aria-label="Chrono Run Game Canvas"></canvas>
+
+        <!-- In-Game HUD -->
+        <div class="hud-layer">
+          <div class="hud-left">
+            <div class="hud-card">
+              <span class="hud-label">SCORE</span>
+              <span class="hud-value" id="hudScore">0</span>
+            </div>
+            <div class="hud-card">
+              <span class="hud-label">DIST</span>
+              <span class="hud-value" id="hudDistance">0m</span>
+            </div>
+            <div class="hud-card">
+              <span class="hud-label">BEST</span>
+              <span class="hud-value accent" id="hudBest">0</span>
+            </div>
+            <div class="hud-card">
+              <span class="hud-label">COINS</span>
+              <span class="hud-value gold" id="hudRunCoins">+0</span>
+            </div>
+          </div>
+
+          <div class="hud-right">
+            <div class="powerup-bar" id="powerupBar"></div>
+            <div class="hud-controls">
+              <button class="icon-btn" id="btnToggleMusic" type="button" title="Toggle Music" aria-label="Toggle Music">🎵</button>
+              <button class="icon-btn" id="btnToggleSfx" type="button" title="Toggle Sound Effects" aria-label="Toggle Sound Effects">🔊</button>
+              <button class="icon-btn" id="btnPause" type="button" title="Pause (P)" aria-label="Pause Game">⏸️</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Start Screen Overlay -->
+        <div class="overlay-screen" id="startOverlay">
+          <div class="overlay-card start-card">
+            <div class="chip-row" id="envQuickSelect">
+              <button class="env-chip active" data-env="forest" type="button">🌲 Forest</button>
+              <button class="env-chip" data-env="desert" type="button">🏜️ Desert</button>
+              <button class="env-chip" data-env="night_city" type="button">🌃 Night City</button>
+            </div>
+
+            <h2 class="overlay-title">READY TO RUN?</h2>
+            <p class="overlay-subtitle" id="startRunnerLabel">Running as Volt Dino • Original Core</p>
+
+            <button class="primary-btn pulse-btn" id="btnStartGame" type="button">START RUN</button>
+
+            <div class="controls-hint">
+              <span><strong>Desktop:</strong> Space Jump • ↓ Slide • P Pause • Enter Restart</span>
+              <span><strong>Mobile:</strong> Tap Jump • Swipe Down Slide</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pause Overlay -->
+        <div class="overlay-screen hidden" id="pauseOverlay">
+          <div class="overlay-card">
+            <h2 class="overlay-title">PAUSED</h2>
+            <p class="overlay-subtitle">Catch your breath, runner.</p>
+            <div class="btn-stack">
+              <button class="primary-btn" id="btnResumeGame" type="button">RESUME</button>
+              <button class="secondary-btn" id="btnRestartFromPause" type="button">RESTART</button>
+              <button class="ghost-btn" id="btnQuitToTitle" type="button">TITLE SCREEN</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Game Over Overlay -->
+        <div class="overlay-screen hidden" id="gameOverOverlay">
+          <div class="overlay-card gameover-card">
+            <div class="new-best-banner hidden" id="newBestBanner">★ NEW PERSONAL BEST! ★</div>
+            <h2 class="overlay-title">RUN COMPLETE</h2>
+
+            <div class="summary-grid">
+              <div class="summary-stat">
+                <span>Score</span>
+                <strong id="goScore">0</strong>
+              </div>
+              <div class="summary-stat">
+                <span>Distance</span>
+                <strong id="goDistance">0m</strong>
+              </div>
+              <div class="summary-stat">
+                <span>Coins</span>
+                <strong class="gold" id="goCoins">+0</strong>
+              </div>
+              <div class="summary-stat">
+                <span>Best</span>
+                <strong class="accent" id="goBest">0</strong>
+              </div>
+            </div>
+
+            <div class="rewards-feed hidden" id="goRewardsFeed"></div>
+
+            <div class="btn-row">
+              <button class="primary-btn" id="btnPlayAgain" type="button">PLAY AGAIN (Enter)</button>
+              <button class="secondary-btn" id="btnGoShop" type="button">🎭 Runners</button>
+              <button class="secondary-btn" id="btnGoLeaderboard" type="button">🏆 Ranks</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+    <!-- Modal Backdrop -->
+    <div class="modal-backdrop hidden" id="modalBackdrop">
+      <!-- Shop / Customization Modal -->
+      <section class="modal-panel hidden" id="modalShop" role="dialog" aria-modal="true" aria-label="Runners and Customization">
+        <div class="modal-header">
+          <h3>🎭 Runners &amp; Customization</h3>
+          <button class="close-btn" data-close-modal type="button" aria-label="Close">✕</button>
+        </div>
+        <div class="modal-body">
+          <h4 class="section-heading">Select Character</h4>
+          <div class="cards-grid" id="characterGrid"></div>
+
+          <h4 class="section-heading">Trail &amp; Core Color</h4>
+          <div class="palette-row" id="paletteRow"></div>
+
+          <h4 class="section-heading">Environment</h4>
+          <div class="env-grid" id="envModalGrid"></div>
+        </div>
+      </section>
+
+      <!-- Daily Challenges & Achievements Modal -->
+      <section class="modal-panel hidden" id="modalChallenges" role="dialog" aria-modal="true" aria-label="Daily Quests and Achievements">
+        <div class="modal-header">
+          <h3>🎯 Daily Quests &amp; Achievements</h3>
+          <button class="close-btn" data-close-modal type="button" aria-label="Close">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="streak-banner">
+            <div>
+              <strong>🔥 Daily Login Streak: <span id="modalStreakCount">1</span> Day(s)</strong>
+              <p>Play every day to keep your streak alive and earn achievements.</p>
+            </div>
+          </div>
+
+          <div class="tab-bar">
+            <button class="tab-btn active" data-quest-tab="daily" type="button">Daily Challenges</button>
+            <button class="tab-btn" data-quest-tab="achievements" type="button">Achievements</button>
+          </div>
+
+          <div class="list-stack" id="questListContainer"></div>
+        </div>
+      </section>
+
+      <!-- Leaderboard Modal -->
+      <section class="modal-panel hidden" id="modalLeaderboard" role="dialog" aria-modal="true" aria-label="Leaderboards">
+        <div class="modal-header">
+          <h3>🏆 Leaderboards</h3>
+          <button class="close-btn" data-close-modal type="button" aria-label="Close">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="tab-bar">
+            <button class="tab-btn active" data-lb-period="global" type="button">Global</button>
+            <button class="tab-btn" data-lb-period="weekly" type="button">Weekly</button>
+            <button class="tab-btn" data-lb-period="daily" type="button">Daily</button>
+          </div>
+          <div class="my-rank-banner hidden" id="myRankBanner"></div>
+          <div class="lb-table-wrap">
+            <table class="lb-table">
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Player</th>
+                  <th>Distance</th>
+                  <th>Score</th>
+                </tr>
+              </thead>
+              <tbody id="leaderboardBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Account / Profile Modal -->
+      <section class="modal-panel hidden" id="modalAccount" role="dialog" aria-modal="true" aria-label="Player Account">
+        <div class="modal-header">
+          <h3>👤 Player Profile</h3>
+          <button class="close-btn" data-close-modal type="button" aria-label="Close">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="profile-summary" id="profileSummary"></div>
+
+          <div id="guestAuthForms">
+            <div class="tab-bar">
+              <button class="tab-btn active" data-auth-tab="register" type="button">Create Account (Save Progress)</button>
+              <button class="tab-btn" data-auth-tab="login" type="button">Sign In</button>
+            </div>
+
+            <form id="authRegisterForm" class="auth-form">
+              <p class="form-note">Register to save your current coins, unlocked runners, and scores across devices.</p>
+              <label>
+                Username
+                <input type="text" name="username" minlength="3" maxlength="24" required placeholder="e.g. NeonSprinter" autocomplete="username" />
+              </label>
+              <label>
+                Password
+                <input type="password" name="password" minlength="6" required placeholder="At least 6 characters" autocomplete="new-password" />
+              </label>
+              <button class="primary-btn" type="submit">Create Account &amp; Sync</button>
+            </form>
+
+            <form id="authLoginForm" class="auth-form hidden">
+              <label>
+                Username
+                <input type="text" name="username" required placeholder="Your username" autocomplete="username" />
+              </label>
+              <label>
+                Password
+                <input type="password" name="password" required placeholder="Your password" autocomplete="current-password" />
+              </label>
+              <button class="primary-btn" type="submit">Sign In</button>
+            </form>
+          </div>
+
+          <div id="loggedInActions" class="hidden">
+            <p class="form-note">Your progress is securely synced to your account in PostgreSQL.</p>
+            <button class="secondary-btn" id="btnLogout" type="button">Sign Out (Switch to Guest)</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script type="module" src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
